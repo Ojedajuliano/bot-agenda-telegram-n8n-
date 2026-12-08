@@ -1,0 +1,26 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+    - GENERIC_TIMEZONE=America/Argentina/Buenos_Aires
+    - TZ=America/Argentina/Buenos_Aires
+    - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    # Reemplazar por la URL HTTPS generada por el contenedor cloudflared
+    - WEBHOOK_URL=https://tu-tunel.trycloudflare.com
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://n8n:5678
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_data:

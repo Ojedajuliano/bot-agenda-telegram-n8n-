@@ -1,0 +1,262 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3bab12e1-6a6d-4039-b7a4-92c9a4885f0b",
+      "name": "Telegram Trigger",
+      "webhookId": "d12e533e-c6e9-4e80-9dcb-b4f3caaffa44",
+      "credentials": {
+        "telegramApi": {
+          "id": "bUk309G4e76Tgzr8",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3588e014-7313-4973-b9b1-7a23569f824d",
+              "leftValue": "={{ $json.message.voice }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ca0bb158-3ffb-4460-8222-b9bfe87ae801",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "text": "=Hoy es {{ $now.toISO() }} (Zona horaria Argentina, UTC-3).\nEscuchá el audio y devolvé ÚNICAMENTE un JSON válido (sin marcas de código ```json ni texto adicional) con esta estructura exacta:\n{\n  \"titulo\": \"nombre breve del evento\",\n  \"inicio\": \"fecha y hora de inicio en formato ISO 8601 con offset -03:00\",\n  \"fin\": \"fecha y hora de fin en formato ISO 8601 con offset -03:00 (sumá 1 hora al inicio si no se especifica duración)\",\n  \"descripcion\": \"detalles extra o vacío\"\n}\n",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "88c88e08-dc6c-48d1-9f84-c686e9b3599b",
+      "name": "Analyze audio",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H2KF3KcxEvT28ETH",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Calendario principal"
+        },
+        "start": "={{ $json.inicio }}",
+        "end": "={{ $json.fin }}",
+        "additionalFields": {
+          "description": "={{ $json.descripcion }}",
+          "summary": "={{ $json.titulo }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "780829bf-b38c-4723-95c6-699880d6d342",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ymSWpsQIZO1l7tle",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=Agendado en Calendar: {{ $('Code').item.json.titulo }}\nInicio: {{ $('Code').item.json.inicio }}\nFin: {{ $('Code').item.json.fin }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "50ef27f4-b5ed-4d6a-8d40-4726cd7fd7b9",
+      "name": "Send a text message",
+      "webhookId": "08095da6-1dae-41ec-b86c-03bc5d66eabe",
+      "credentials": {
+        "telegramApi": {
+          "id": "bUk309G4e76Tgzr8",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const textoIA = $input.first().json.content.parts[0].text;\nconst textoLimpio = textoIA.replace(/```json/gi, '').replace(/```/g, '').trim();\nreturn JSON.parse(textoLimpio);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "0fa8803f-568e-4353-9205-9888675fca28",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "4bd3fb28-3271-4312-8b55-edf9a955f785",
+      "name": "Get a file",
+      "webhookId": "dde2fc1a-761c-47a4-9242-92e6b7e8017e",
+      "credentials": {
+        "telegramApi": {
+          "id": "bUk309G4e76Tgzr8",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze audio": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Analyze audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8b5d8c8e-bada-4512-8485-bab060c8f056",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d49a9a0747c4f3917c0eb8292ecdcd026e4725a5aeb90c6695c2917890b61cfe"
+  },
+  "nodeGroups": [],
+  "id": "EtIjIuaX1SIBsNqf",
+  "tags": []
+}
